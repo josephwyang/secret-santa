@@ -721,3 +721,23 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   box-shadow: none;
 }
 .link-chip .link-cancel:hover { background: #dde4eb; color: var(--danger); }
+
+/* Card title with a small action on the right (e.g. Redraw) */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.5rem; }
+.card-head h2 { margin: 0; }
+.btn-chip {
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 0.35rem;
+  width: auto;
+  min-height: 2.3rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--accent);
+  border: 1.5px solid var(--line);
+  box-shadow: none;
+}
+.btn-chip:hover { background: #e2e8ee; }

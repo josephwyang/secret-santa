@@ -16,6 +16,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  updateDoc,
   deleteDoc,
   writeBatch,
   onSnapshot,
@@ -495,11 +496,12 @@ function renderCreate() {
   input.focus();
 }
 
-function renderHostView(code, group, { justCreated = false } = {}) {
+function renderHostView(code, group, { justCreated = false, redrawn = false } = {}) {
   const total = group.names.length;
 
   render(`
     ${justCreated ? `<div class="msg ok banner" role="status">${bi("Done! Names are drawn.", "완료! 추첨이 끝났어요.")}</div>` : ""}
+    ${redrawn ? `<div class="msg ok banner" role="status">${bi("Done! Names were drawn again.", "완료! 다시 뽑았어요.")}</div>` : ""}
 
     <section class="card stack center">
       <h2>${esc(groupLabel(code, group))}</h2>
@@ -510,7 +512,13 @@ function renderHostView(code, group, { justCreated = false } = {}) {
     </section>
 
     <section class="card">
-      <h2>${bi("Who's joined", "참여 현황")}</h2>
+      <div class="card-head">
+        <h2>${bi("Who's joined", "참여 현황")}</h2>
+        <button type="button" class="btn-chip" id="redraw">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          ${bi("Redraw", "다시 뽑기")}
+        </button>
+      </div>
       <p class="progress" id="progress"></p>
       <div class="progress-bar"><span id="bar"></span></div>
       <ul class="status-list" id="status"></ul>
@@ -570,6 +578,27 @@ function renderHostView(code, group, { justCreated = false } = {}) {
   $("#copy").addEventListener("click", (e) => copyLink(code, e.currentTarget));
   $("#play").addEventListener("click", () => go(code));
   $("#back").addEventListener("click", () => go(null));
+
+  const redrawBtn = $("#redraw");
+  redrawBtn.addEventListener("click", async () => {
+    const ok = window.confirm(L(
+      "Draw names again? Everyone will get a new person. Wishlists stay as they are.",
+      "다시 뽑을까요? 모두 새로운 사람이 정해져요. 위시리스트는 그대로 남아요."
+    ));
+    if (!ok) return;
+    redrawBtn.disabled = true;
+    try {
+      // Make sure the new draw actually differs from the current one.
+      let giftees = makeAssignments(total);
+      for (let t = 0; t < 20 && giftees.every((g, i) => g === group.giftees[i]); t++) giftees = makeAssignments(total);
+      await updateDoc(groupRef(code), { giftees });
+      renderHostView(code, { ...group, giftees }, { redrawn: true });
+    } catch (err) {
+      console.error(err);
+      redrawBtn.disabled = false;
+      showMsg($("#host-msg"), "error", MSG.generic);
+    }
+  });
 
   const revealBtn = $("#reveal");
   revealBtn.addEventListener("click", () => {
@@ -899,6 +928,17 @@ function renderDashboard(code, group, session) {
     </section>` : ""}
     ${hostButton(group)}`);
   wireHostButton(code);
+
+  // If the host redraws names, show this person their new match right away.
+  cleanups.push(onSnapshot(
+    groupRef(code),
+    (snap) => {
+      if (!snap.exists()) return;
+      const g = snap.data();
+      if (Array.isArray(g.giftees) && g.giftees.join() !== group.giftees.join()) renderDashboard(code, g, session);
+    },
+    (err) => console.error(err)
+  ));
 
   /* ----- Live data: everyone's lists, and "I'll get it" marks ----- */
   const lists = new Map();   // member index -> [item text]

@@ -42,7 +42,12 @@ service cloud.firestore {
         && request.resource.data.names.size() <= 50
         && request.resource.data.giftees is list
         && request.resource.data.giftees.size() == request.resource.data.names.size();
-      allow update: if false;
+      // The host can redraw: only the assignments may change.
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['giftees'])
+        && request.resource.data.giftees is list
+        && request.resource.data.giftees.size() == resource.data.names.size();
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
 
       match /members/{memberId} {
