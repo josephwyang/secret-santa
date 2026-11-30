@@ -42,8 +42,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Centered screens: auto margins center the view when there's room, and fall back to the top when it's taller than the screen. */
-main.is-centered > .view { margin-block: auto; }
+/* Participant screens start near the top with a comfortable gap under the header (the user replaced vertical centering with this). */
+main.is-centered > .view { margin-top: clamp(0.75rem, 4vh, 2rem); }
 
 /* ---------- Header / footer ---------- */
 .site-header {
@@ -741,3 +741,34 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   box-shadow: none;
 }
 .btn-chip:hover { background: #e2e8ee; }
+
+.card-foot { display: flex; justify-content: flex-end; margin-top: 0.9rem; }
+.btn-chip-danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(169, 80, 76, 0.35); }
+.btn-chip-danger:hover { background: #f0d8d6; }
+.btn-plus {
+  flex: 0 0 auto;
+  width: 2.6rem;
+  height: 2.6rem;
+  min-height: 2.6rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* ---------- Popup ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(30, 42, 54, 0.45);
+}
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  margin: 0;
+}

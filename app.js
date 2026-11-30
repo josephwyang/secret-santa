@@ -496,12 +496,100 @@ function renderCreate() {
   input.focus();
 }
 
-function renderHostView(code, group, { justCreated = false, redrawn = false } = {}) {
+// Popup for the host to add one or more people; saving adds them and draws names again.
+function openAddPeople(code, group, total) {
+  const added = [];
+  const wrap = document.createElement("div");
+  wrap.className = "modal-backdrop";
+  wrap.innerHTML = `
+    <div class="modal card stack" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <h2 id="add-title">${bi("Add people", "사람 추가")}</h2>
+      ${instr("Names will be drawn again for everyone.", "추가하면 모두 다시 뽑아요.")}
+      <form class="row" id="m-add" novalidate>
+        <input id="m-name" maxlength="${MAX_NAME}" autocomplete="off" ${ph("Name", "이름")} ${al("Name", "이름")}>
+        <button type="submit">${bi("Add", "추가")}</button>
+      </form>
+      <div id="m-msg"></div>
+      <ul class="chips" id="m-chips"></ul>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="m-cancel">${bi("Cancel", "취소")}</button>
+        <button type="button" id="m-save" disabled>${bi("Add and redraw", "추가하고 다시 뽑기")}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  const q = (sel) => wrap.querySelector(sel);
+  const input = q("#m-name");
+  const saveBtn = q("#m-save");
+
+  const close = () => {
+    wrap.remove();
+    document.removeEventListener("keydown", onKey);
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  cleanups.push(close); // leaving the host view closes it too
+
+  function draw() {
+    q("#m-chips").innerHTML = added
+      .map((n, i) => `<li class="chip">${esc(n)}
+        <button type="button" data-remove="${i}" ${al(`Remove ${n}`, `${n} 삭제`)}>×</button></li>`)
+      .join("");
+    saveBtn.disabled = !added.length;
+  }
+
+  q("#m-add").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.replace(/\s+/g, " ").trim().slice(0, MAX_NAME);
+    const msgEl = q("#m-msg");
+    msgEl.innerHTML = "";
+    if (!name) return;
+    if ([...group.names, ...added].some((n) => n.toLowerCase() === name.toLowerCase())) {
+      return showMsg(msgEl, "error", ["That name is already in the group.", "이미 있는 이름입니다."]);
+    }
+    if (total + added.length >= MAX_PEOPLE) {
+      return showMsg(msgEl, "error", [`A group can have up to ${MAX_PEOPLE} people.`, `그룹은 최대 ${MAX_PEOPLE}명까지 가능합니다.`]);
+    }
+    added.push(name);
+    input.value = "";
+    input.focus();
+    draw();
+  });
+  q("#m-chips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-remove]");
+    if (!b) return;
+    added.splice(Number(b.dataset.remove), 1);
+    draw();
+  });
+  q("#m-cancel").addEventListener("click", close);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
+
+  saveBtn.addEventListener("click", async () => {
+    if (!added.length) return;
+    saveBtn.disabled = true;
+    try {
+      // New people go at the end so everyone's member number (and PIN) stays the same.
+      const names = [...group.names, ...added];
+      const giftees = makeAssignments(names.length);
+      await updateDoc(groupRef(code), { names, giftees });
+      close();
+      renderHostView(code, { ...group, names, giftees }, { added: added.length });
+    } catch (err) {
+      console.error(err);
+      saveBtn.disabled = false;
+      showMsg(q("#m-msg"), "error", MSG.generic);
+    }
+  });
+
+  input.focus();
+}
+
+function renderHostView(code, group, { justCreated = false, redrawn = false, added = 0 } = {}) {
   const total = group.names.length;
 
   render(`
     ${justCreated ? `<div class="msg ok banner" role="status">${bi("Done! Names are drawn.", "완료! 추첨이 끝났어요.")}</div>` : ""}
     ${redrawn ? `<div class="msg ok banner" role="status">${bi("Done! Names were drawn again.", "완료! 다시 뽑았어요.")}</div>` : ""}
+    ${added ? `<div class="msg ok banner" role="status">${bi(`Added ${added} and drew names again.`, `${added}명을 추가하고 다시 뽑았어요.`)}</div>` : ""}
 
     <section class="card stack center">
       <h2>${esc(groupLabel(code, group))}</h2>
@@ -514,14 +602,19 @@ function renderHostView(code, group, { justCreated = false, redrawn = false } = 
     <section class="card">
       <div class="card-head">
         <h2>${bi("Who's joined", "참여 현황")}</h2>
-        <button type="button" class="btn-chip" id="redraw">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          ${bi("Redraw", "다시 뽑기")}
+        <button type="button" class="btn-plus" id="add-people" ${al("Add people", "사람 추가")}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
       <p class="progress" id="progress"></p>
       <div class="progress-bar"><span id="bar"></span></div>
       <ul class="status-list" id="status"></ul>
+      <div class="card-foot">
+        <button type="button" class="btn-chip btn-chip-danger" id="redraw">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          ${bi("Redraw", "다시 뽑기")}
+        </button>
+      </div>
     </section>
 
     <section class="card" id="reveal-card" hidden>
@@ -599,6 +692,8 @@ function renderHostView(code, group, { justCreated = false, redrawn = false } = 
       showMsg($("#host-msg"), "error", MSG.generic);
     }
   });
+
+  $("#add-people").addEventListener("click", () => openAddPeople(code, group, total));
 
   const revealBtn = $("#reveal");
   revealBtn.addEventListener("click", () => {
