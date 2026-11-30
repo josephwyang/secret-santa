@@ -603,7 +603,7 @@ function renderHostView(code, group, { justCreated = false, redrawn = false, add
       <div class="card-head">
         <h2>${bi("Who's joined", "참여 현황")}</h2>
         <button type="button" class="btn-plus" id="add-people" ${al("Add people", "사람 추가")}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
       <p class="progress" id="progress"></p>

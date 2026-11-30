@@ -760,7 +760,7 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
 }
 .btn-plus:hover { background: var(--accent); color: #fff; transform: scale(1.06); }
 .btn-plus:active { transform: scale(0.96); }
-.btn-plus svg { width: 16px; height: 16px; }
+.btn-plus svg { width: 18px; height: 18px; }
 
 /* ---------- Popup ---------- */
 .modal-backdrop {
