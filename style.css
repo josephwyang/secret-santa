@@ -754,7 +754,7 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   border-radius: 50%;
   background: transparent;
   color: var(--accent);
-  border: 1.5px solid var(--accent);
+  border: 0;
   box-shadow: none;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
