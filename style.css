@@ -752,10 +752,14 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   min-height: 2.1rem;
   padding: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: transparent;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
   box-shadow: none;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
-.btn-plus:hover { background: var(--accent-hover); }
+.btn-plus:hover { background: var(--accent); color: #fff; transform: scale(1.06); }
+.btn-plus:active { transform: scale(0.96); }
 .btn-plus svg { width: 16px; height: 16px; }
 
 /* ---------- Popup ---------- */
