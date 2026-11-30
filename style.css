@@ -42,8 +42,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Participant screens start near the top with a comfortable gap under the header (the user replaced vertical centering with this). */
-main.is-centered > .view { margin-top: clamp(0.75rem, 4vh, 2rem); }
+/* All screens share one top gap (main's margin); is-centered is kept only as a hook. */
+main.is-centered > .view { margin-top: 0; }
 
 /* ---------- Header / footer ---------- */
 .site-header {
@@ -99,7 +99,7 @@ main {
   flex-direction: column;
   width: 100%;
   max-width: 640px;
-  margin: 1rem auto 0;
+  margin: 1.5rem auto 0; /* the same gap under the header on every screen */
   padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
 }
 
@@ -747,12 +747,16 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
 .btn-chip-danger:hover { background: #f0d8d6; }
 .btn-plus {
   flex: 0 0 auto;
-  width: 2.6rem;
-  height: 2.6rem;
-  min-height: 2.6rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  min-height: 2.1rem;
   padding: 0;
   border-radius: 50%;
+  background: var(--accent);
+  box-shadow: none;
 }
+.btn-plus:hover { background: var(--accent-hover); }
+.btn-plus svg { width: 16px; height: 16px; }
 
 /* ---------- Popup ---------- */
 .modal-backdrop {
@@ -772,3 +776,6 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   overflow-y: auto;
   margin: 0;
 }
+
+/* Number pad: no double-tap zoom while typing quickly. */
+.pin-screen, .pin-screen * { touch-action: manipulation; }

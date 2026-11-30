@@ -957,6 +957,11 @@ async function renderPin(code, group, i, notice) {
   }
 
   app.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", () => press(b.dataset.key)));
+  // Turn off pinch/double-tap zoom while the number pad is showing (restored when leaving).
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const viewportBefore = viewport && viewport.getAttribute("content");
+  if (viewport) viewport.setAttribute("content", `${viewportBefore}, maximum-scale=1, user-scalable=no`);
+  cleanups.push(() => { if (viewport) viewport.setAttribute("content", viewportBefore); });
   const onKey = (e) => {
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === "Backspace") press("del");
