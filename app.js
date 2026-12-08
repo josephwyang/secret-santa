@@ -1026,6 +1026,11 @@ function renderDashboard(code, group, session) {
           </div>`).join("")}
       </div>
     </section>` : ""}
+
+    <section class="card" id="todo-card" hidden>
+      <h2>${bi("Gifts I need to give", "내가 줄 선물")}</h2>
+      <ul class="gift-list" id="todo-list"></ul>
+    </section>
     ${hostButton(group)}`);
   wireHostButton(code);
 
@@ -1043,6 +1048,7 @@ function renderDashboard(code, group, session) {
   /* ----- Live data: everyone's lists, and "I'll get it" marks ----- */
   const lists = new Map();   // member index -> [item text]
   const marks = new Map();   // "owner_key" -> by (member index)
+  const myMarks = new Map(); // my claims: "owner_key" -> { owner, got }
   const busy = new Set();    // marks being written, to ignore double taps
   let myItems = null;        // my own list; null until loaded
 
@@ -1083,6 +1089,31 @@ function renderDashboard(code, group, session) {
         count.textContent = n ? String(n) : "";
       }
     }
+    drawTodo();
+  }
+
+  // "Gifts I need to give": every gift I said I'd get, with a "got it" checkbox.
+  function drawTodo() {
+    const card = $("#todo-card");
+    const el = $("#todo-list");
+    if (!card || !el) return;
+    const rows = [];
+    for (const owner of [gifteeIndex, ...others]) {
+      const seen = new Set();
+      for (const item of lists.get(owner) || []) {
+        const id = `${owner}_${itemKey(item)}`;
+        if (seen.has(id) || !myMarks.has(id)) continue;
+        seen.add(id);
+        const got = myMarks.get(id).got;
+        const { label } = parseItem(item);
+        rows.push(`<li class="gift todo${got ? " is-got" : ""}">
+          <label class="todo-box"><input type="checkbox" class="todo-check" data-got="${id}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
+          <span class="gift-text"><span class="todo-name">${giftHtml(item)}</span><span class="todo-for">${bi(`for ${group.names[owner]}`, `${group.names[owner]}님께`)}</span></span>
+        </li>`);
+      }
+    }
+    card.hidden = !rows.length;
+    el.innerHTML = rows.join("");
   }
 
   function drawMine() {
@@ -1118,8 +1149,14 @@ function renderDashboard(code, group, session) {
     collection(db, "groups", code, "marks"),
     (snap) => {
       marks.clear();
+      myMarks.clear();
       // Never keep marks on my own list: the owner must not know what's been bought.
-      snap.docs.forEach((d) => { const m = d.data(); if (m.owner !== me) marks.set(d.id, m.by); });
+      snap.docs.forEach((d) => {
+        const m = d.data();
+        if (m.owner === me) return;
+        marks.set(d.id, m.by);
+        if (m.by === me) myMarks.set(d.id, { owner: m.owner, got: m.got === true });
+      });
       drawLists();
     },
     (err) => console.error(err)
@@ -1167,6 +1204,26 @@ function renderDashboard(code, group, session) {
   // #app outlives this screen, so remove the listener when leaving it.
   app.addEventListener("click", onMarkClick);
   cleanups.push(() => app.removeEventListener("click", onMarkClick));
+
+  /* ----- "Gifts I need to give": got it / not yet ----- */
+  const onGotChange = async (e) => {
+    const box = e.target.closest("[data-got]");
+    if (!box) return;
+    const id = box.dataset.got;
+    const got = box.checked;
+    box.closest(".todo").classList.toggle("is-got", got);
+    try {
+      const batch = writeBatch(db);
+      batch.set(proofRef(code, me), { pinHash: session.pinHash, at: serverTimestamp() });
+      batch.update(doc(db, "groups", code, "marks", id), { got });
+      await batch.commit();
+    } catch (err) {
+      console.error(err);
+      drawTodo();
+    }
+  };
+  app.addEventListener("change", onGotChange);
+  cleanups.push(() => app.removeEventListener("change", onGotChange));
 
   /* ----- My own list: add / remove, saved right away ----- */
   const statusEl = $("#save-msg");
