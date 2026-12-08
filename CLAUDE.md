@@ -56,7 +56,7 @@ Backend: **Firestore** plus **Firebase Auth (Google sign-in) for hosts only**, b
 - [x] GitHub Pages is live at https://josephwyang.github.io/secret-santa/
 
 ## Git / SSH notes
-- `~/.ssh/id_ed25519` has a passphrase and is saved in the macOS Keychain (`ssh-add --apple-use-keychain`). If a push fails with `Permission denied (publickey)`, the agent has lost the key: the user must rerun that command in a real Terminal, because the `!` prompt can't take a passphrase.
+- `~/.ssh/id_ed25519` has a passphrase and is saved in the macOS Keychain (`ssh-add --apple-use-keychain`). If a push fails with `Permission denied (publickey)`, the agent has lost the key: first run `ssh-add --apple-load-keychain` (no prompt; it worked on 2026-12-07) and push again. Only if that fails must the user rerun `ssh-add --apple-use-keychain` in a real Terminal, because the `!` prompt can't take a passphrase.
 - `gh` CLI is not installed.
 
 ## Conventions
