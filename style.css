@@ -849,8 +849,8 @@ input.todo-check:checked::after { opacity: 1; }
 .todo .gift-text { color: var(--accent); }
 .todo-for { display: block; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-top: 0.1rem; }
 /* Checked: both go grey, but the gift stays darker than the name so they still contrast. */
-.todo.is-got .gift-text { color: #8795a4; font-weight: 500; }
-.todo.is-got .todo-for { color: #b4c0cc; }
+.todo.is-got .gift-text { color: #a7b3bf; font-weight: 500; }
+.todo.is-got .todo-for { color: #c6cfd8; }
 .todo.is-got .todo-name,
 .todo.is-got .todo-name a,
 .todo.is-got .todo-for { text-decoration: line-through; }
