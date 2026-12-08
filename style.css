@@ -627,7 +627,7 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   color: var(--muted);
   box-shadow: none;
 }
-.todo .remove { color: var(--danger); }
+.todo .remove { color: var(--danger); transition: color 0.15s ease; }
 .todo .remove:hover { background: transparent; color: #d9a09d; }
 .my-item .remove:hover { background: #dde4eb; color: var(--danger); }
 
@@ -878,25 +878,49 @@ input.todo-check:checked::after { opacity: 1; }
 }
 .todo-new input:focus { box-shadow: none; }
 .todo-new:focus-within .todo-blank { border-color: var(--accent); }
-/* "Who's it for?" + Add, shown under the field once something is typed */
-.todo-new-more {
-  flex: 0 0 100%;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.2rem 0 0.4rem calc(1.55rem + 0.7rem);
-}
-.todo-new-more select {
-  flex: 1;
+/* After Enter: the gift as a chip, then "Who's it for?" in the same row */
+.todo-pending { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0; }
+.todo-chip {
+  flex: 0 1 auto;
   min-width: 0;
-  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem 0.1rem 0.15rem 0.6rem;
+  background: var(--surface-2);
+  border-radius: 10px;
+  color: var(--accent);
   font-weight: 600;
-  padding: 0.55rem 2.2rem 0.55rem 0.9rem;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  color: var(--ink);
+}
+.todo-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-chip .todo-chip-x {
+  flex: 0 0 auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  min-height: 1.7rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  transition: color 0.15s ease;
+}
+.todo-chip .todo-chip-x:hover { background: transparent; color: var(--danger); }
+.todo-pending select {
+  flex: 0 0 auto;
+  max-width: 55%;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.35rem 1.7rem 0.35rem 0.75rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6e7f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.7rem center / 1rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b6b8c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.55rem center / 0.85rem;
 }
-.todo-new-more select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(75, 107, 140, 0.16); }
-.todo-add-btn { flex: 0 0 auto; width: auto; min-height: 2.6rem; padding: 0.45rem 1.1rem; border-radius: 12px; }
+.todo-pending select:focus { outline: none; box-shadow: 0 0 0 3px rgba(75, 107, 140, 0.18); }

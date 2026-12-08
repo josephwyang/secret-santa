@@ -1042,13 +1042,14 @@ function renderDashboard(code, group, session) {
         <ul class="gift-list" id="todo-list"></ul>
         <form class="todo todo-new" id="todo-add" novalidate>
           <span class="todo-box"><span class="todo-blank" aria-hidden="true"></span></span>
-          <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="done" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
-          <div class="todo-new-more" id="todo-more" hidden>
+          <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="next" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
+          <div class="todo-pending" id="todo-pending" hidden>
+            <span class="todo-chip"><span class="todo-chip-text" id="todo-chip-text"></span><button type="button" class="todo-chip-x" id="todo-chip-x" ${al("Cancel", "취소")}>×</button></span>
             <select id="todo-for" ${al("Who is it for?", "누구에게 줄 선물인가요?")}>
-              <option value="" ${tx("Who's it for?", "누구에게?")}</option>
+              <option value="" disabled selected ${tx("Who's it for?", "누구에게?")}</option>
               ${[gifteeIndex, ...others].map((i) => `<option value="${i}">${esc(group.names[i])}</option>`).join("")}
+              <option value="none" ${tx("No one", "선택 안 함")}</option>
             </select>
-            <button type="submit" class="todo-add-btn">${bi("Add", "추가")}</button>
           </div>
         </form>
       </div>
@@ -1289,23 +1290,39 @@ function renderDashboard(code, group, session) {
       if (todosAgain) { todosAgain = false; saveTodos(); }
     }
   }
+  // Like adding a link to a wishlist: Enter turns the text into a chip, then "Who's it for?"
+  // appears in the same row, and picking a name adds the gift.
   const todoInput = $("#todo-input");
   const todoFor = $("#todo-for");
-  // Once something is typed, show "Who's it for?" and an Add button under the field.
-  const syncTodoMore = () => { $("#todo-more").hidden = !todoInput.value.trim(); };
-  todoInput.addEventListener("input", syncTodoMore);
-  function addTodo() {
+  let pendingTodo = null;
+  function setPending(text) {
+    pendingTodo = text;
+    $("#todo-pending").hidden = text === null;
+    todoInput.hidden = text !== null;
+    $("#todo-chip-text").textContent = text ? parseItem(text).label : "";
+    todoFor.value = "";
+  }
+  $("#todo-add").addEventListener("submit", (e) => {
+    e.preventDefault();
     const text = todoInput.value.replace(/\s+/g, " ").trim();
     if (!text) return;
-    const to = todoFor.value === "" ? null : Number(todoFor.value);
+    setPending(text);
+    todoFor.focus();
+    try { todoFor.showPicker(); } catch { /* not supported everywhere */ }
+  });
+  todoFor.addEventListener("change", () => {
+    if (pendingTodo === null || todoFor.value === "") return;
+    const to = todoFor.value === "none" ? null : Number(todoFor.value);
+    customs.push({ text: pendingTodo, got: false, to });
     todoInput.value = "";
-    todoFor.value = "";
-    syncTodoMore();
-    customs.push({ text, got: false, to });
+    setPending(null);
     drawTodo();
     saveTodos();
-  }
-  $("#todo-add").addEventListener("submit", (e) => { e.preventDefault(); addTodo(); });
+  });
+  $("#todo-chip-x").addEventListener("click", () => {
+    setPending(null);
+    todoInput.focus();
+  });
   const onTodoRemove = (e) => {
     const btn = e.target.closest("[data-remove-todo]");
     if (!btn) return;
