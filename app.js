@@ -1041,7 +1041,7 @@ function renderDashboard(code, group, session) {
         </div>
         <ul class="gift-list" id="todo-list"></ul>
         <form class="todo todo-new" id="todo-add" novalidate>
-          <span class="todo-box"><span class="todo-blank" aria-hidden="true"></span></span>
+          <span class="todo-box" id="todo-box-new"><span class="todo-blank" aria-hidden="true"></span></span>
           <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="next" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
           <div class="todo-pending" id="todo-pending" hidden>
             <span class="todo-chip"><span class="todo-chip-text" id="todo-chip-text"></span><button type="button" class="todo-chip-x" id="todo-chip-x" ${al("Cancel", "취소")}>×</button></span>
@@ -1302,13 +1302,22 @@ function renderDashboard(code, group, session) {
     $("#todo-chip-text").textContent = text ? parseItem(text).label : "";
     todoFor.value = "";
   }
-  $("#todo-add").addEventListener("submit", (e) => {
-    e.preventDefault();
+  // Enter, leaving the field, or tapping the dotted box all move on to "Who's it for?".
+  function enterPending({ open = true } = {}) {
+    if (pendingTodo !== null) return;
     const text = todoInput.value.replace(/\s+/g, " ").trim();
-    if (!text) return;
+    if (!text) return false;
     setPending(text);
-    todoFor.focus();
-    try { todoFor.showPicker(); } catch { /* not supported everywhere */ }
+    if (open) {
+      todoFor.focus();
+      try { todoFor.showPicker(); } catch { /* not supported everywhere */ }
+    }
+    return true;
+  }
+  $("#todo-add").addEventListener("submit", (e) => { e.preventDefault(); enterPending(); });
+  todoInput.addEventListener("blur", () => enterPending({ open: false }));
+  $("#todo-box-new").addEventListener("click", () => {
+    if (pendingTodo === null && !enterPending()) todoInput.focus();
   });
   todoFor.addEventListener("change", () => {
     if (pendingTodo === null || todoFor.value === "") return;
