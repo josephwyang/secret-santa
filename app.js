@@ -73,6 +73,7 @@ const instr = (en, ko) => `<p class="instr">${bi(en, ko)}</p>`;
 // Attributes that also need translating (placeholder, aria-label).
 const ph = (en, ko) => `placeholder="${esc(L(en, ko))}" data-ph-en="${esc(en)}" data-ph-ko="${esc(ko)}"`;
 const al = (en, ko) => `aria-label="${esc(L(en, ko))}" data-al-en="${esc(en)}" data-al-ko="${esc(ko)}"`;
+const tx = (en, ko) => `data-tx-en="${esc(en)}" data-tx-ko="${esc(ko)}">${esc(L(en, ko))}`; // use as <option ${tx(..)}</option>
 
 function applyLang() {
   document.documentElement.lang = lang;
@@ -80,6 +81,8 @@ function applyLang() {
   const k = lang === "ko" ? "Ko" : "En";
   document.querySelectorAll("[data-ph-en]").forEach((el) => { el.placeholder = el.dataset[`ph${k}`]; });
   document.querySelectorAll("[data-al-en]").forEach((el) => el.setAttribute("aria-label", el.dataset[`al${k}`]));
+  // Plain text that can't hold <span>s, like <option>.
+  document.querySelectorAll("[data-tx-en]").forEach((el) => { el.textContent = el.dataset[`tx${k}`]; });
 }
 
 const langBtn = document.getElementById("lang");
@@ -1040,6 +1043,13 @@ function renderDashboard(code, group, session) {
         <form class="todo todo-new" id="todo-add" novalidate>
           <span class="todo-box"><span class="todo-blank" aria-hidden="true"></span></span>
           <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="done" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
+          <div class="todo-new-more" id="todo-more" hidden>
+            <select id="todo-for" ${al("Who is it for?", "누구에게 줄 선물인가요?")}>
+              <option value="" ${tx("Who's it for?", "누구에게?")}</option>
+              ${[gifteeIndex, ...others].map((i) => `<option value="${i}">${esc(group.names[i])}</option>`).join("")}
+            </select>
+            <button type="submit" class="todo-add-btn">${bi("Add", "추가")}</button>
+          </div>
         </form>
       </div>
     </section>
@@ -1125,11 +1135,12 @@ function renderDashboard(code, group, session) {
         </li>`);
       }
     }
-    customs.forEach(({ text, got }, k) => {
+    customs.forEach(({ text, got, to }, k) => {
       const { label } = parseItem(text);
+      const name = to !== null ? group.names[to] : null;
       rows.push(`<li class="gift todo${got ? " is-got" : ""}">
           <label class="todo-box"><input type="checkbox" class="todo-check" data-custom="${k}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
-          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span></span>
+          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span>${name ? `<span class="todo-for">${bi(`for ${name}`, `${name}님께`)}</span>` : ""}</span>
           <button type="button" class="remove" data-remove-todo="${k}" ${al(`Remove ${label}`, `${label} 삭제`)}>×</button>
         </li>`);
     });
@@ -1235,8 +1246,15 @@ function renderDashboard(code, group, session) {
   app.addEventListener("click", onMarkClick);
   cleanups.push(() => app.removeEventListener("click", onMarkClick));
 
-  /* ----- "Gifts I need to give": my own extra gifts, saved as "0 text" / "1 text" lines ----- */
-  const encodeTodos = () => customs.map((t) => `${t.got ? 1 : 0} ${t.text}`).join("\n");
+  /* ----- "Gifts I need to give": my own extra gifts, one per line as "got|to|text"
+     (got = 0/1, to = member index or empty). Older lines are "got text". ----- */
+  const encodeTodos = () => customs.map((t) => `${t.got ? 1 : 0}|${t.to ?? ""}|${t.text}`).join("\n");
+  function decodeTodo(line) {
+    const m = line.match(/^([01])\|(\d*)\|(.*)$/);
+    if (!m) return { got: line[0] === "1", to: null, text: line.slice(2) };
+    const to = m[2] === "" ? null : Number(m[2]);
+    return { got: m[1] === "1", to: to !== null && to < group.names.length ? to : null, text: m[3] };
+  }
   let todosSaved = null;
   let todosSaving = false;
   let todosAgain = false;
@@ -1247,7 +1265,7 @@ function renderDashboard(code, group, session) {
       // Keep local edits that haven't finished saving.
       if (todosSaving || (todosSaved !== null && encodeTodos() !== todosSaved)) return;
       todosSaved = text;
-      customs = text.split("\n").filter(Boolean).map((line) => ({ got: line[0] === "1", text: line.slice(2) }));
+      customs = text.split("\n").filter(Boolean).map(decodeTodo);
       drawTodo();
     },
     (err) => console.error(err)
@@ -1272,16 +1290,22 @@ function renderDashboard(code, group, session) {
     }
   }
   const todoInput = $("#todo-input");
+  const todoFor = $("#todo-for");
+  // Once something is typed, show "Who's it for?" and an Add button under the field.
+  const syncTodoMore = () => { $("#todo-more").hidden = !todoInput.value.trim(); };
+  todoInput.addEventListener("input", syncTodoMore);
   function addTodo() {
     const text = todoInput.value.replace(/\s+/g, " ").trim();
     if (!text) return;
+    const to = todoFor.value === "" ? null : Number(todoFor.value);
     todoInput.value = "";
-    customs.push({ text, got: false });
+    todoFor.value = "";
+    syncTodoMore();
+    customs.push({ text, got: false, to });
     drawTodo();
     saveTodos();
   }
   $("#todo-add").addEventListener("submit", (e) => { e.preventDefault(); addTodo(); });
-  todoInput.addEventListener("blur", addTodo);
   const onTodoRemove = (e) => {
     const btn = e.target.closest("[data-remove-todo]");
     if (!btn) return;

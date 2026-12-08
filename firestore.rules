@@ -8,7 +8,7 @@ rules_version = '2';
 //   groups/{code}/proofs/{i}      { pinHash, at }           (never readable; written with each change
 //                                                            to prove the PIN without exposing it)
 //   groups/{code}/todos/{i}       { items, updatedAt }      (person i's own extra gifts to buy, one per
-//                                 line as "0 text" or "1 text"; 1 = got it)
+//                                 line as "got|to|text": got 0/1, to = member index or empty)
 //   groups/{code}/marks/{owner}_{key}  { owner: int, by: int, at, got? }  ("I'll get it" on one item of
 //                                 owner's wishlist; key = 16 hex of sha256(item). The app never shows
 //                                 an owner the marks on their own list. got = the claimer
