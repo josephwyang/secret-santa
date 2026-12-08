@@ -7,6 +7,8 @@ rules_version = '2';
 //   groups/{code}/pins/{i}        { pinHash }               (never readable)
 //   groups/{code}/proofs/{i}      { pinHash, at }           (never readable; written with each change
 //                                                            to prove the PIN without exposing it)
+//   groups/{code}/todos/{i}       { items, updatedAt }      (person i's own extra gifts to buy, one per
+//                                 line as "0 text" or "1 text"; 1 = got it)
 //   groups/{code}/marks/{owner}_{key}  { owner: int, by: int, at, got? }  ("I'll get it" on one item of
 //                                 owner's wishlist; key = 16 hex of sha256(item). The app never shows
 //                                 an owner the marks on their own list. got = the claimer
@@ -95,6 +97,18 @@ service cloud.firestore {
         allow create, update: if request.resource.data.keys().hasOnly(['pinHash', 'at'])
           && request.resource.data.pinHash is string
           && request.resource.data.at == request.time;
+        allow delete: if isOwner(code);
+      }
+
+      // Person i's own extra gifts for "Gifts I need to give" (not from anyone's wishlist).
+      match /todos/{memberId} {
+        allow get: if true;
+        allow list: if false;
+        allow create, update: if memberId.matches('^[0-9]{1,2}$')
+          && request.resource.data.keys().hasOnly(['items', 'updatedAt'])
+          && request.resource.data.items is string
+          && request.resource.data.items.size() <= 5000
+          && proven(code, int(memberId));
         allow delete: if isOwner(code);
       }
 

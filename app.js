@@ -45,6 +45,7 @@ let user = null; // the signed-in host, if any
 const groupRef = (code) => doc(db, "groups", code);
 const memberRef = (code, i) => doc(db, "groups", code, "members", String(i));
 const pinRef = (code, i) => doc(db, "groups", code, "pins", String(i));
+const todoRef = (code, i) => doc(db, "groups", code, "todos", String(i));
 const proofRef = (code, i) => doc(db, "groups", code, "proofs", String(i));
 
 /* ---------- Helpers ---------- */
@@ -735,6 +736,7 @@ function renderHostView(code, group, { justCreated = false, redrawn = false, add
         batch.delete(memberRef(code, i));
         batch.delete(pinRef(code, i));
         batch.delete(proofRef(code, i));
+        batch.delete(todoRef(code, i));
       });
       await batch.commit();
       await deleteDoc(groupRef(code));
@@ -1027,7 +1029,7 @@ function renderDashboard(code, group, session) {
       </div>
     </section>` : ""}
 
-    <section class="card santa-card todo-card" id="todo-card" hidden>
+    <section class="card santa-card todo-card" id="todo-card">
       <div class="santa-inner">
         <div class="todo-head">
           <svg class="todo-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8z"/></svg>
@@ -1035,6 +1037,10 @@ function renderDashboard(code, group, session) {
           <span class="todo-progress" id="todo-progress"></span>
         </div>
         <ul class="gift-list" id="todo-list"></ul>
+        <form class="todo todo-new" id="todo-add" novalidate>
+          <span class="todo-box"><span class="todo-blank" aria-hidden="true"></span></span>
+          <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="done" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
+        </form>
       </div>
     </section>
     ${hostButton(group)}`);
@@ -1055,6 +1061,7 @@ function renderDashboard(code, group, session) {
   const lists = new Map();   // member index -> [item text]
   const marks = new Map();   // "owner_key" -> by (member index)
   const myMarks = new Map(); // my claims: "owner_key" -> { owner, got }
+  let customs = [];          // my own extra gifts: [{ text, got }]
   const busy = new Set();    // marks being written, to ignore double taps
   let myItems = null;        // my own list; null until loaded
 
@@ -1118,7 +1125,14 @@ function renderDashboard(code, group, session) {
         </li>`);
       }
     }
-    card.hidden = !rows.length;
+    customs.forEach(({ text, got }, k) => {
+      const { label } = parseItem(text);
+      rows.push(`<li class="gift todo${got ? " is-got" : ""}">
+          <label class="todo-box"><input type="checkbox" class="todo-check" data-custom="${k}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
+          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span></span>
+          <button type="button" class="remove" data-remove-todo="${k}" ${al(`Remove ${label}`, `${label} 삭제`)}>×</button>
+        </li>`);
+    });
     el.innerHTML = rows.join("");
     updateTodoProgress();
   }
@@ -1221,8 +1235,73 @@ function renderDashboard(code, group, session) {
   app.addEventListener("click", onMarkClick);
   cleanups.push(() => app.removeEventListener("click", onMarkClick));
 
+  /* ----- "Gifts I need to give": my own extra gifts, saved as "0 text" / "1 text" lines ----- */
+  const encodeTodos = () => customs.map((t) => `${t.got ? 1 : 0} ${t.text}`).join("\n");
+  let todosSaved = null;
+  let todosSaving = false;
+  let todosAgain = false;
+  cleanups.push(onSnapshot(
+    todoRef(code, me),
+    (snap) => {
+      const text = snap.exists() ? String(snap.data().items || "") : "";
+      // Keep local edits that haven't finished saving.
+      if (todosSaving || (todosSaved !== null && encodeTodos() !== todosSaved)) return;
+      todosSaved = text;
+      customs = text.split("\n").filter(Boolean).map((line) => ({ got: line[0] === "1", text: line.slice(2) }));
+      drawTodo();
+    },
+    (err) => console.error(err)
+  ));
+  async function saveTodos() {
+    if (todosSaving) { todosAgain = true; return; }
+    const text = encodeTodos().slice(0, MAX_WISHLIST);
+    if (text === todosSaved) return;
+    todosSaving = true;
+    try {
+      const batch = writeBatch(db);
+      batch.set(proofRef(code, me), { pinHash: session.pinHash, at: serverTimestamp() });
+      batch.set(todoRef(code, me), { items: text, updatedAt: serverTimestamp() });
+      await batch.commit();
+      todosSaved = text;
+    } catch (err) {
+      console.error(err);
+      setTimeout(saveTodos, 4000);
+    } finally {
+      todosSaving = false;
+      if (todosAgain) { todosAgain = false; saveTodos(); }
+    }
+  }
+  const todoInput = $("#todo-input");
+  function addTodo() {
+    const text = todoInput.value.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    todoInput.value = "";
+    customs.push({ text, got: false });
+    drawTodo();
+    saveTodos();
+  }
+  $("#todo-add").addEventListener("submit", (e) => { e.preventDefault(); addTodo(); });
+  todoInput.addEventListener("blur", addTodo);
+  const onTodoRemove = (e) => {
+    const btn = e.target.closest("[data-remove-todo]");
+    if (!btn) return;
+    customs.splice(Number(btn.dataset.removeTodo), 1);
+    drawTodo();
+    saveTodos();
+  };
+  app.addEventListener("click", onTodoRemove);
+  cleanups.push(() => app.removeEventListener("click", onTodoRemove));
+
   /* ----- "Gifts I need to give": got it / not yet ----- */
   const onGotChange = async (e) => {
+    const custom = e.target.closest("[data-custom]");
+    if (custom) {
+      const t = customs[Number(custom.dataset.custom)];
+      if (t) t.got = custom.checked;
+      custom.closest(".todo").classList.toggle("is-got", custom.checked);
+      updateTodoProgress();
+      return saveTodos();
+    }
     const box = e.target.closest("[data-got]");
     if (!box) return;
     const id = box.dataset.got;

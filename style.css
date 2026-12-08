@@ -613,7 +613,8 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   border: 1.5px solid var(--line);
   border-radius: 14px;
 }
-.my-item .remove {
+.my-item .remove,
+.todo .remove {
   flex: 0 0 auto;
   width: 2.4rem;
   min-height: 2.4rem;
@@ -626,7 +627,8 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
   color: var(--muted);
   box-shadow: none;
 }
-.my-item .remove:hover { background: #dde4eb; color: var(--danger); }
+.my-item .remove:hover,
+.todo .remove:hover { background: #dde4eb; color: var(--danger); }
 
 /* Everyone else: one row per person, tap to open their list */
 .people { margin-top: 0.2rem; }
@@ -846,8 +848,32 @@ input.todo-check:checked { background: #b4c0cc; border-color: #b4c0cc; }
 input.todo-check:checked::after { opacity: 1; }
 .todo .gift-text { color: var(--accent); }
 .todo-for { display: block; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-top: 0.1rem; }
-.todo.is-got .gift-text,
-.todo.is-got .todo-for { color: #9aa8b6; font-weight: 500; }
+/* Checked: both go grey, but the gift stays darker than the name so they still contrast. */
+.todo.is-got .gift-text { color: #8795a4; font-weight: 500; }
+.todo.is-got .todo-for { color: #b4c0cc; }
 .todo.is-got .todo-name,
 .todo.is-got .todo-name a,
 .todo.is-got .todo-for { text-decoration: line-through; }
+
+/* Blank row at the bottom for adding my own gifts */
+.todo-new { display: flex; align-items: center; padding: 0.45rem 0 0.1rem; }
+#todo-list:not(:empty) + .todo-new { border-top: 1px solid var(--line); margin-top: 0; }
+.todo-blank {
+  display: block;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 2px dashed #b4c0cc;
+  border-radius: 7px;
+}
+.todo-new input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+  color: var(--accent);
+}
+.todo-new input:focus { box-shadow: none; }
+.todo-new:focus-within .todo-blank { border-color: var(--accent); }
