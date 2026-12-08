@@ -1316,8 +1316,11 @@ function renderDashboard(code, group, session) {
   }
   $("#todo-add").addEventListener("submit", (e) => { e.preventDefault(); enterPending(); });
   todoInput.addEventListener("blur", () => enterPending({ open: false }));
+  // Tapping the box blurs the field first (already in "Who's it for?"), so just open the list.
   $("#todo-box-new").addEventListener("click", () => {
-    if (pendingTodo === null && !enterPending()) todoInput.focus();
+    if (pendingTodo === null) return todoInput.focus();
+    todoFor.focus();
+    try { todoFor.showPicker(); } catch { /* not supported everywhere */ }
   });
   todoFor.addEventListener("change", () => {
     if (pendingTodo === null || todoFor.value === "") return;
