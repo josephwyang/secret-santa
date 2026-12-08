@@ -1027,9 +1027,15 @@ function renderDashboard(code, group, session) {
       </div>
     </section>` : ""}
 
-    <section class="card" id="todo-card" hidden>
-      <h2>${bi("Gifts I need to give", "내가 줄 선물")}</h2>
-      <ul class="gift-list" id="todo-list"></ul>
+    <section class="card santa-card todo-card" id="todo-card" hidden>
+      <div class="santa-inner">
+        <div class="todo-head">
+          <svg class="todo-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8z"/></svg>
+          <h2>${bi("Gifts I need to give", "내가 줄 선물")}</h2>
+          <span class="todo-progress" id="todo-progress"></span>
+        </div>
+        <ul class="gift-list" id="todo-list"></ul>
+      </div>
     </section>
     ${hostButton(group)}`);
   wireHostButton(code);
@@ -1114,6 +1120,16 @@ function renderDashboard(code, group, session) {
     }
     card.hidden = !rows.length;
     el.innerHTML = rows.join("");
+    updateTodoProgress();
+  }
+
+  function updateTodoProgress() {
+    const el = $("#todo-progress");
+    if (!el) return;
+    const boxes = app.querySelectorAll("#todo-list .todo-check");
+    const done = [...boxes].filter((b) => b.checked).length;
+    el.textContent = boxes.length ? `${done}/${boxes.length}` : "";
+    el.classList.toggle("is-done", boxes.length > 0 && done === boxes.length);
   }
 
   function drawMine() {
@@ -1212,6 +1228,7 @@ function renderDashboard(code, group, session) {
     const id = box.dataset.got;
     const got = box.checked;
     box.closest(".todo").classList.toggle("is-got", got);
+    updateTodoProgress();
     try {
       const batch = writeBatch(db);
       batch.set(proofRef(code, me), { pinHash: session.pinHash, at: serverTimestamp() });

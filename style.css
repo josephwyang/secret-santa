@@ -785,11 +785,44 @@ textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
 .pin-screen, .pin-screen * { touch-action: manipulation; }
 
 /* ---------- "Gifts I need to give" checklist ---------- */
-.todo { gap: 0.6rem; }
+/* Stitched card like the Santa card, with a red title and the header's ribbon under it. */
+.todo-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.2rem;
+  position: relative;
+}
+.todo-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--holly) 0 14px, #fff 14px 20px, var(--pine) 20px 34px, #fff 34px 40px);
+}
+.todo-head h2 { margin: 0; flex: 1; min-width: 0; color: var(--holly); font-size: 1.35rem; }
+.todo-icon { flex: 0 0 auto; color: var(--pine); }
+.todo-progress {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: var(--danger-bg);
+  color: var(--holly);
+  font-variant-numeric: tabular-nums;
+}
+.todo-progress.is-done { background: var(--ok-bg); color: var(--pine); }
+
+.todo { gap: 0.7rem; }
 .todo-box { flex: 0 0 auto; display: flex; padding: 0.35rem; margin: -0.35rem; cursor: pointer; }
 input.todo-check {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.55rem;
+  height: 1.55rem;
   padding: 0;
   margin: 0;
   border: 2px solid var(--accent);
@@ -799,6 +832,7 @@ input.todo-check {
   display: grid;
   place-items: center;
 }
+input.todo-check:focus { box-shadow: 0 0 0 4px rgba(75, 107, 140, 0.16); }
 input.todo-check::after {
   content: "";
   width: 0.4rem;
@@ -808,8 +842,12 @@ input.todo-check::after {
   transform: translateY(-1px) rotate(45deg);
   opacity: 0;
 }
-input.todo-check:checked { background: var(--muted); border-color: var(--muted); }
+input.todo-check:checked { background: #b4c0cc; border-color: #b4c0cc; }
 input.todo-check:checked::after { opacity: 1; }
+.todo .gift-text { color: var(--accent); }
 .todo-for { display: block; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-top: 0.1rem; }
-.todo.is-got .gift-text { color: var(--muted); font-weight: 500; }
-.todo.is-got .todo-name, .todo.is-got .todo-name a { text-decoration: line-through; }
+.todo.is-got .gift-text,
+.todo.is-got .todo-for { color: #9aa8b6; font-weight: 500; }
+.todo.is-got .todo-name,
+.todo.is-got .todo-name a,
+.todo.is-got .todo-for { text-decoration: line-through; }
