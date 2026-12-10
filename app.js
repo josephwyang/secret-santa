@@ -1071,6 +1071,8 @@ function renderDashboard(code, group, session) {
   /* ----- Live data: everyone's lists, and "I'll get it" marks ----- */
   const lists = new Map();   // member index -> [item text]
   const marks = new Map();   // "owner_key" -> by (member index)
+  let editingTodo = false; // an extra gift is being edited in place: hold redraws
+  let todoRedrawLater = false;
   const myMarks = new Map(); // my claims: "owner_key" -> { owner, got }
   let customs = [];          // my own extra gifts: [{ text, got }]
   const busy = new Set();    // marks being written, to ignore double taps
@@ -1118,6 +1120,7 @@ function renderDashboard(code, group, session) {
 
   // "Gifts I need to give": every gift I said I'd get, with a "got it" checkbox.
   function drawTodo() {
+    if (editingTodo) { todoRedrawLater = true; return; }
     const card = $("#todo-card");
     const el = $("#todo-list");
     if (!card || !el) return;
@@ -1143,7 +1146,7 @@ function renderDashboard(code, group, session) {
       const who = to !== null && to !== me && groups.has(to) ? to : null;
       groups.get(who).push({ got, html: `<li class="gift todo${got ? " is-got" : ""}">
           <label class="todo-box"><input type="checkbox" class="todo-check" data-custom="${k}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
-          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span></span>
+          <span class="gift-text todo-editable" data-edit-todo="${k}"><span class="todo-name">${giftHtml(text)}</span></span>
           <button type="button" class="remove" data-remove-todo="${k}" ${al(`Remove ${label}`, `${label} 삭제`)}>×</button>
         </li>` });
     });
@@ -1356,6 +1359,43 @@ function renderDashboard(code, group, session) {
   };
   app.addEventListener("click", onTodoRemove);
   cleanups.push(() => app.removeEventListener("click", onTodoRemove));
+
+  // Tap one of my extra gifts to edit it in place (a link keeps its URL; tapping the link opens it).
+  const onTodoEdit = (e) => {
+    const span = e.target.closest("[data-edit-todo]");
+    if (!span || editingTodo || e.target.closest("a")) return;
+    const k = Number(span.dataset.editTodo);
+    const t = customs[k];
+    if (!t) return;
+    const before = t.text;
+    const { label, url } = parseItem(before);
+    editingTodo = true;
+    span.innerHTML = `<input class="todo-edit" maxlength="300" autocomplete="off" enterkeyhint="done" ${al("Edit gift", "선물 수정")}>`;
+    const input = span.querySelector("input");
+    input.value = label;
+    input.focus();
+    input.setSelectionRange(label.length, label.length);
+    let finished = false;
+    const finish = (save) => {
+      if (finished) return;
+      finished = true;
+      editingTodo = false;
+      todoRedrawLater = false;
+      const text = input.value.replace(/\s+/g, " ").trim();
+      const next = url ? `${text} ${url}`.trim() : text;
+      const changed = save && text && next !== before && customs[k] && customs[k].text === before;
+      if (changed) customs[k].text = next;
+      drawTodo();
+      if (changed) saveTodos();
+    };
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+      else if (ev.key === "Escape") finish(false);
+    });
+    input.addEventListener("blur", () => finish(true));
+  };
+  app.addEventListener("click", onTodoEdit);
+  cleanups.push(() => { app.removeEventListener("click", onTodoEdit); editingTodo = false; });
 
   /* ----- "Gifts I need to give": got it / not yet ----- */
   const onGotChange = async (e) => {

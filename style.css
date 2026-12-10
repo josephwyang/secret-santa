@@ -866,6 +866,19 @@ input.todo-check:checked::after { opacity: 1; }
 .todo-group.is-done .todo-group-name { color: #b4c0cc; }
 .todo-group .gift-list { margin: 0; }
 .todo-group .todo { padding: 0.35rem 0; }
+.todo-editable { cursor: text; }
+input.todo-edit {
+  width: calc(100% + 0.8rem);
+  padding: 0.2rem 0.4rem;
+  margin: -0.2rem -0.4rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+}
+input.todo-edit:focus { box-shadow: 0 0 0 3px rgba(75, 107, 140, 0.18); }
 .todo-group .todo .remove { width: 2rem; height: 2rem; min-height: 2rem; margin: -0.2rem 0; }
 
 /* Blank row at the bottom for adding my own gifts */
