@@ -1039,7 +1039,7 @@ function renderDashboard(code, group, session) {
           <h2>${bi("Gifts I need to give", "내가 줄 선물")}</h2>
           <span class="todo-progress" id="todo-progress"></span>
         </div>
-        <ul class="gift-list" id="todo-list"></ul>
+        <div class="todo-groups" id="todo-list"></div>
         <form class="todo todo-new" id="todo-add" novalidate>
           <span class="todo-box" id="todo-box-new"><span class="todo-blank" aria-hidden="true"></span></span>
           <input id="todo-input" maxlength="300" autocomplete="off" enterkeyhint="next" ${ph("Add another gift…", "다른 선물 추가…")} ${al("Add a gift", "선물 추가")}>
@@ -1121,31 +1121,43 @@ function renderDashboard(code, group, session) {
     const card = $("#todo-card");
     const el = $("#todo-list");
     if (!card || !el) return;
-    const rows = [];
-    for (const owner of [gifteeIndex, ...others]) {
+    // One small card per person (giftee first), then gifts for no one. Not-yet-bought first.
+    const order = [gifteeIndex, ...others];
+    const groups = new Map([...order, null].map((who) => [who, []]));
+    for (const owner of order) {
       const seen = new Set();
       for (const item of lists.get(owner) || []) {
         const id = `${owner}_${itemKey(item)}`;
         if (seen.has(id) || !myMarks.has(id)) continue;
         seen.add(id);
-        const got = myMarks.get(id).got;
+        const got = !!myMarks.get(id).got;
         const { label } = parseItem(item);
-        rows.push(`<li class="gift todo${got ? " is-got" : ""}">
+        groups.get(owner).push({ got, html: `<li class="gift todo${got ? " is-got" : ""}">
           <label class="todo-box"><input type="checkbox" class="todo-check" data-got="${id}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
-          <span class="gift-text"><span class="todo-name">${giftHtml(item)}</span><span class="todo-for">${bi(`for ${group.names[owner]}`, `${group.names[owner]}님께`)}</span></span>
-        </li>`);
+          <span class="gift-text"><span class="todo-name">${giftHtml(item)}</span></span>
+        </li>` });
       }
     }
     customs.forEach(({ text, got, to }, k) => {
       const { label } = parseItem(text);
-      const name = to !== null ? group.names[to] : null;
-      rows.push(`<li class="gift todo${got ? " is-got" : ""}">
+      const who = to !== null && to !== me && groups.has(to) ? to : null;
+      groups.get(who).push({ got, html: `<li class="gift todo${got ? " is-got" : ""}">
           <label class="todo-box"><input type="checkbox" class="todo-check" data-custom="${k}" ${got ? "checked" : ""} ${al(`Got ${label}`, `${label} 샀어요`)}></label>
-          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span>${name ? `<span class="todo-for">${bi(`for ${name}`, `${name}님께`)}</span>` : ""}</span>
+          <span class="gift-text"><span class="todo-name">${giftHtml(text)}</span></span>
           <button type="button" class="remove" data-remove-todo="${k}" ${al(`Remove ${label}`, `${label} 삭제`)}>×</button>
-        </li>`);
+        </li>` });
     });
-    el.innerHTML = rows.join("");
+    el.innerHTML = [...groups]
+      .filter(([, rows]) => rows.length)
+      .map(([who, rows]) => {
+        rows.sort((a, b) => a.got - b.got);
+        const done = rows.every((r) => r.got);
+        return `<div class="todo-group${done ? " is-done" : ""}">
+          <h3 class="todo-group-name">${who === null ? bi("Other", "기타") : esc(group.names[who])}</h3>
+          <ul class="gift-list">${rows.map((r) => r.html).join("")}</ul>
+        </div>`;
+      })
+      .join("");
     updateTodoProgress();
   }
 
@@ -1351,16 +1363,16 @@ function renderDashboard(code, group, session) {
     if (custom) {
       const t = customs[Number(custom.dataset.custom)];
       if (t) t.got = custom.checked;
-      custom.closest(".todo").classList.toggle("is-got", custom.checked);
-      updateTodoProgress();
+      drawTodo();
       return saveTodos();
     }
     const box = e.target.closest("[data-got]");
     if (!box) return;
     const id = box.dataset.got;
     const got = box.checked;
-    box.closest(".todo").classList.toggle("is-got", got);
-    updateTodoProgress();
+    const mark = myMarks.get(id);
+    if (mark) mark.got = got;
+    drawTodo();
     try {
       const batch = writeBatch(db);
       batch.set(proofRef(code, me), { pinHash: session.pinHash, at: serverTimestamp() });
@@ -1368,6 +1380,7 @@ function renderDashboard(code, group, session) {
       await batch.commit();
     } catch (err) {
       console.error(err);
+      if (mark) mark.got = !got;
       drawTodo();
     }
   };

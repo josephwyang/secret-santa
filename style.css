@@ -848,17 +848,29 @@ input.todo-check::after {
 input.todo-check:checked { background: #b4c0cc; border-color: #b4c0cc; }
 input.todo-check:checked::after { opacity: 1; }
 .todo .gift-text { color: var(--accent); }
-.todo-for { display: block; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-top: 0.1rem; }
 /* Checked: both go grey, but the gift stays darker than the name so they still contrast. */
 .todo.is-got .gift-text { color: #a7b3bf; font-weight: 500; }
-.todo.is-got .todo-for { color: #c6cfd8; }
 .todo.is-got .todo-name,
-.todo.is-got .todo-name a,
-.todo.is-got .todo-for { text-decoration: line-through; }
+.todo.is-got .todo-name a { text-decoration: line-through; }
+
+/* One small card per recipient inside the checklist */
+.todo-groups { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.75rem; }
+.todo-groups:empty { display: none; }
+.todo-group {
+  padding: 0.5rem 0.8rem 0.25rem;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+}
+.todo-group-name { margin: 0; font-size: 0.85rem; font-weight: 800; color: var(--muted); }
+.todo-group.is-done .todo-group-name { color: #b4c0cc; }
+.todo-group .gift-list { margin: 0; }
+.todo-group .todo { padding: 0.35rem 0; }
+.todo-group .todo .remove { width: 2rem; height: 2rem; min-height: 2rem; margin: -0.2rem 0; }
 
 /* Blank row at the bottom for adding my own gifts */
 .todo-new { display: flex; flex-wrap: wrap; align-items: center; padding: 0.45rem 0 0.1rem; }
-#todo-list:not(:empty) + .todo-new { border-top: 1px solid var(--line); margin-top: 0; }
+#todo-list:not(:empty) + .todo-new { margin-top: 0.25rem; }
 .todo-blank {
   display: block;
   width: 1.55rem;
