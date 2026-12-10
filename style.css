@@ -882,7 +882,10 @@ input.todo-edit:focus { box-shadow: 0 0 0 3px rgba(75, 107, 140, 0.18); }
 .todo-group .todo .remove { width: 2rem; height: 2rem; min-height: 2rem; margin: -0.2rem 0; }
 
 /* Blank row at the bottom for adding my own gifts */
-.todo-new { display: flex; flex-wrap: wrap; align-items: center; padding: 0.45rem 0 0.1rem; }
+.todo-new { display: flex; flex-wrap: wrap; align-items: center; padding: 0.35rem 0 0; }
+/* The add row ends the card: trim the stitched border's bottom padding under it. */
+.todo-card .santa-inner { padding-bottom: 0.55rem; }
+@media (min-width: 720px) { .todo-card .santa-inner { padding-bottom: 0.9rem; } }
 #todo-list:not(:empty) + .todo-new { margin-top: 0.25rem; }
 .todo-blank {
   display: block;
